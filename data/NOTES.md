@@ -8,7 +8,7 @@
 | File | Status |
 |---|---|
 | `prompts_optimal.json` | LIVE (`FC.PROMPTS_FILE`, format_config.py:41). Used keys: `phq9.{system_instruction,System_format,user_template_persona,system_persona}`, `tweet_gen.{system_forced,user_template_forced}`. |
-| `prompts_post.json` | HISTORICAL — generated the high-fidelity teacher set (see `test_post/Qwen_Qwen3.5-27B/NOTES.md`). Edited after generation (May 11); March bytes unrecoverable (data/ untracked). Also read by `experiment.ipynb`. |
+| `prompts_post.json` | HISTORICAL — generated the high-fidelity teacher set (see `test_post/Qwen_Qwen3.5-27B/NOTES.md`). Edited after generation (May 11); March bytes unrecoverable (data/ untracked). |
 | `prompts_post_minimal.json` | LIVE — tweet-optimizer seed (prompt_optimizer.py:3428), `run_minimal_shift.sh`, `run_phq9_on_bert_testset.sh`. |
 
 Dead-key cleanup (2026-08-31): `tweet_gen.{system_standard,user_template}` and
@@ -49,7 +49,8 @@ Deleted in the same pass: `finetune/smoke/` with `checks/check_multimodel_smoke.
 `checks/check_minimal_arm_smoke.py` and `jobs/smoke_finetune_minimal.job`.
 
 ## Other
-- `methodology_paper/` — belongs to a DIFFERENT paper. Frozen; do not touch
+- `methodology_paper/` — the runs of the published ICCS 2026 paper (Hoynck van Papendrecht, Bollen & Roy,
+  LNCS 16787, doi 10.1007/978-3-032-29909-3_29); see `papers/iccs2026/README.md`. Frozen; do not touch
   (its internal `prompts.json` included).
 - `grok_posts/` — `posts_with_phq9.csv` = generator default (generate_posts_grok.py,
   binned 2026-09), read by `checks/check_band_variance.py`. The `.txt` sibling was

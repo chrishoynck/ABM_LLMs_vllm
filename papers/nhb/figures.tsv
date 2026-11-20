@@ -1,0 +1,17 @@
+paper_name	paper_item	source_path
+decoding_sa.png	Fig. 2	data/sensitivity/seeded/qwen/plots_sbert/decoding_phq9_linearity.png
+linearity_bias_qwen_with_empirical.png	Fig. 3	data/empirical/260923all/figures/linearity_bias_qwen_with_empirical.png
+synthetic_data_cds_minimal.png	Fig. 4	plots/cds_validation_minimal.png
+power_law_phq9.jpg	Extended Data Fig. 1	plots/phq9_distribution.png
+train_val_post_opt.png	Supplementary Fig. 1	data/test_post/optimized_tweets/train_val_post_opt.png
+train_val_phq9_opt.png	Supplementary Fig. 2	data/test_post/optimized_phq9_human/train_val_phq9_opt.png
+train_val_bert.png	Supplementary Fig. 3	data/assessors/bert/plots/train_val_bert_qwen.png
+confusion_qwen.png	Supplementary Fig. 4	data/test_post/method_comparison/multimodel/confusion_row_humanopt_qwen.png
+train_val_bert_gemma.png	Supplementary Fig. 5	data/assessors/bert/plots/train_val_bert_gemma.png
+decoding_sa_gemma.png	Supplementary Fig. 6	data/sensitivity/seeded/gemma4/plots_sbert/decoding_phq9_linearity.png
+gemma_patterns.png	Supplementary Fig. 7	data/test_post/method_comparison/multimodel/linearity_bias_gemma.png
+cosine-drop-anchors2.png	Supplementary Fig. 8	data/sensitivity/plots_sbert/axes_comparison.png
+phq9-cosine-drop.png	Supplementary Fig. 9	data/sensitivity/plots_phq9/axes_comparison.png
+cosim_grids.png	Supplementary Fig. 10	data/sensitivity/seeded/plots_sbert/phq9_conditioning_panels.png
+synthetic_data_cds.png	Supplementary Fig. 11	plots/cds_validation.png
+cds_empirical_14d.png	Supplementary Fig. 12	data/empirical/260923all/figures/cds_empirical_14d.png

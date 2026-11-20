@@ -2,7 +2,7 @@
 """Main simulation entry point: build the vLLM pipe and the network, run the rounds, save checkpoints and plots.
 
 `generate_parser` defines the CLI used by scripts/simulation/*.sh; `build_network`,
-`run_simulation` and `main` are also imported by experiment.ipynb.
+`run_simulation` and `main` can also be imported to run a simulation from Python.
 """
 from transformers import AutoTokenizer, set_seed
 import gc

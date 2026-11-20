@@ -1,4 +1,4 @@
-"""Redraw the network-evolution figures for saved runs, without the LLM or the notebook.
+"""Redraw the network-evolution figures for saved runs, without the LLM.
 
 Loads net.json checkpoints and writes, per run, the CDS-evolution graph, the
 critical-slowing-down heatmaps and the PHQ-9 network filmstrip into the run's plots/

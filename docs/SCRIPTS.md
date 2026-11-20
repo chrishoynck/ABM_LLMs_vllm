@@ -34,10 +34,11 @@ SLURM output goes to `<repo-root>/slurm_output_<jobid>.out` (gitignored).
 | `run_finetune.sh` with the minimal start prompt | minimal-prompt fine-tune arm, both generators | `run_finetune_minimal.job` (2×A100, 5h, array 0-1) | `data/finetune/{qwen,gemma4}_minimal/` | `data/assessors/bert/{qwen27,gemma4}_minimal/` |
 | `python -m utils.create_data.generate_test_data` (Gemma venv) | Gemma-4 bias-calibration posts | `calibration_gemma4.job` (2×A100, 2h) | persona pool | `data/finetune/gemma4/calibration_posts_gemma4.csv` |
 | `python -m utils.prompt_optimizer --mode grade-posts --posts-file <csv> --out-csv <csv>` | Qwen teacher grades every block of an existing posts CSV (0–10, the post-optimizer's rating prompt) | `grade_posts_multimodel.job` (2×A100, 2h; grades both paired 300-block sets, then the multimodel summary) | `data/finetune/qwen/test_posts_qwen.csv`, `data/finetune/gemma4/test_posts_gemma4.csv` | `data/test_post/teacher_grades/grades_{qwen,gemma4}300.csv` |
-| `run_bias_calibration.sh` | 28-level PHQ-9 bias table | `run_bias_calibration.job` (2×A100, 6h) | unseen persona pool | `phq9_bias_table.csv` (note: sims load the notebook-exported `_fullfit` variant) |
+| `run_bias_calibration.sh` | 28-level PHQ-9 bias table | `run_bias_calibration.job` (2×A100, 6h) | unseen persona pool | `phq9_bias_table.csv` (note: sims load the linear-fit `phq9_bias_table_fullfit.csv`, written by `python -m utils.tools.phq9_bias fit-linear`) |
 | `run_phq9_on_bert_testset.sh` | prompts scored on BERT holdout | — (GPU needed) | embeddings cache (`data/test/Qwen/`) | `optimized_phq9/*/eval_on_*` |
 | `run_minimal_shift.sh` | minimal vs optimized prompt under shift | — (GPU needed) | `data/finetune/qwen/test_posts_qwen.csv` | `minimal_*/` subdirs + the reprinted comparison table |
-| `run_eval_comparison.sh` | estimator-comparison table (CPU) | — | eval CSVs on disk | stdout only — the PNAS Tables 1–2 source |
+| `run_eval_comparison.sh` | estimator-comparison table (CPU) | — | eval CSVs on disk | stdout only — CS-thesis tables; the earlier paper tables it fed were dropped (the NHB Table 1 comes from `papers/nhb/make_table1.py`) |
+| `python -m utils.prompt_optimizer --mode grade-posts` over seven generation prompts | teacher grades of minimal, TextGrad seeds 24/25/28/29/53 and human-opt on the 300 shared held-out personas (first 3 posts per block); NHB Results + Supplementary Table 5 | `grade_genrobust.job` (Qwen, 2×A100, 8h), `grade_genrobust_gemma.job` (Gemma, 2×A100, 5h) | `data/finetune/personas_test_300.csv` + the 300-block corpora | `data/test_post/teacher_grades/genrobust/` |
 
 ## plotting
 | script | purpose | job | inputs | outputs |
@@ -57,6 +58,16 @@ H100 5h each, ~6 h needed so expect one `RESUME=1` resubmit: TextGrad assessment
 tested on the shared 300 blocks → `data/test_post/optimized_phq9_human/`).
 The prompt-optimizer jobs are documented
 in depth in `prompt_optimizer.md`.
+
+## papers
+Per-paper helpers, CPU only, run from the repo root (see [../papers/nhb/README.md](../papers/nhb/README.md)). `papers/nhb/experiment_tails.ipynb` walks through every NHB result: the jobs that make it and the functions that read and draw it.
+| script | purpose | inputs | outputs |
+|---|---|---|---|
+| `papers/nhb/collect_figures.py [--check <manuscript Fig/>]` | copy the 16 code-generated NHB figures under their manuscript names; `--check` compares pixels with the manuscript | `papers/nhb/figures.tsv` | `papers/nhb/figures/` |
+| `papers/nhb/make_table1.py [--all-minimal-runs]` | print NHB Table 1 | regressor eval CSVs, seed-23 minimal-prompt LLM runs | stdout |
+
+## empirical
+`empirical/run_empirical.job` (Big Red 200, CPU, `general` partition, 1h): embed → ladder → score → bias → fine-tune → bias → CDS on the SOCIAL users; submit with `sbatch -A <allocation> --export=ALL,TAG=<pull> empirical/run_empirical.job`, then `empirical/figures.ipynb`. Data stay outside the repo; see [../empirical/README.md](../empirical/README.md).
 
 ## checks
 Small "how good is X" scripts with their own jobs, outside `src/`; see [../checks/README.md](../checks/README.md).

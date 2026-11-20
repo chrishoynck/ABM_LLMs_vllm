@@ -1049,7 +1049,7 @@ def cds_validation_summary(network, patterns=None, ngrams_path=NGRAMS_PATH,
 
 
 # ──────────────────────────────────────────────────────────────────────────────
-#  One-call orchestrator (drop-in for the notebook)
+#  One-call orchestrator (all per-run figures)
 # ──────────────────────────────────────────────────────────────────────────────
 
 def visualize_run(network, path, filename, *, phq9_interval=None, csd_window=8,
@@ -1058,7 +1058,7 @@ def visualize_run(network, path, filename, *, phq9_interval=None, csd_window=8,
                   snapshots=True):
     """Produce the per-run figures (and the CDS validation table) for one run.
 
-    Drop-in replacement for the network-evolution block in `experiment.ipynb`::
+    Replaces the network-evolution block of the former `experiment.ipynb`::
 
         nev.visualize_run(network, plot_path, plot_filename,
                           phq9_interval=args.check_point, save=args.save)
@@ -1066,8 +1066,7 @@ def visualize_run(network, path, filename, *, phq9_interval=None, csd_window=8,
     Writes three figures into `path`: the CDS-evolution graph
     (`cds_evolution_*`), the critical-slowing-down dot grid
     (`csd_heatmaps_w*`) and, when `snapshots`, the 10-panel PHQ-9 network
-    sequence (`network_snapshot_phq9_*`), identical to `experiment.ipynb`'s
-    `vis.print_subnetworks_phq9`.
+    sequence (`network_snapshot_phq9_*`), as drawn by `vis.print_subnetworks_phq9`.
 
     `phq9_interval` defaults to a best-effort guess from the data; pass
     `args.check_point` when you have it for an exact cadence. With
@@ -1090,7 +1089,7 @@ def visualize_run(network, path, filename, *, phq9_interval=None, csd_window=8,
                       path=path, filename=filename, save=save, show=show,
                       overwrite=overwrite)
 
-    # The 10-panel PHQ-9 network sequence, exactly as in experiment.ipynb. Import
+    # The 10-panel PHQ-9 network sequence (vis.print_subnetworks_phq9). Import
     # lazily so callers that only want the evolution figures don't pull in
     # visualization.py (seaborn etc.).
     if snapshots and not _skip_existing(path, filename, "network_snapshot_phq9",

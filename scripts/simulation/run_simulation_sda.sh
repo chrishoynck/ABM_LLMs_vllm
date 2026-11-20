@@ -115,7 +115,7 @@ LOG=20                  # save network state snapshot every 30 iterations
 
 # PHQ-9 bias correction (opt-in; logged to meta.json + net properties). Pick one:
 #   "none"   -> uncorrected (raw regressor output)        -> saved under non_debiased/
-#   full fit / interior fit -> a phq9_bias_table_*.csv exported from experiment.ipynb
+#   full fit / interior fit -> a phq9_bias_table_*.csv from `python -m utils.tools.phq9_bias fit-linear`
 #                                                         -> saved under debiased/
 # The debiased/ vs non_debiased/ split (PathManager) keeps these runs from
 # overwriting each other at the same network parameters.

@@ -22,27 +22,28 @@ Each run dir: posts.csv + embeddings.npz (MentalBERT) + embeddings_sbert.npz (sa
 ## Plot dirs (naming quirk: they live under data/, not plots/)
 - `plots/` — REMOVED 2026-09-15 (MentalBERT-cosine arm, last written 2026-05-31; no tex referenced it,
   CS thesis `SA_anchors.png` lives in the thesis repo). `sa_analyze.py` without `--emb-name` would recreate it.
-- `plots_sbert/` — SBERT arm (current) → GABM appendix + PNAS paper figures.
-- `plots_phq9/` — `sa_phq9.py` (|Δ predicted PHQ-9|) → GABM appendix only.
+- `plots_sbert/` — SBERT arm (current) → GABM appendix + NHB Supplementary Fig. 8 (`axes_comparison.png`).
+- `plots_phq9/` — `sa_phq9.py` (|Δ predicted PHQ-9|) → GABM appendix + NHB Supplementary Fig. 9 (`axes_comparison.png`).
 
 ### plots_sbert figures REMOVED 2026-09-22
 In every root that has them (`plots_sbert/`, `gemma4/plots_sbert/`,
 `seeded/{qwen,gemma4}/plots_sbert/`). None was referenced by any `.tex`.
 - `phq9_distance_line.png` — collapsed the 5×5 conditioning matrix to one curve;
-  superseded by `agent_phq9_combined.png` (PNAS `SA-PHQ9.png`), which shows the
+  superseded by `agent_phq9_combined.png` (an earlier paper draft's `SA-PHQ9.png`), which shows the
   matrix itself. `sa_analyze.phq9_distance_lineplot` deleted with it.
 - `decoding_settings_comparison.png` (diversity box+forest) and
   `decoding_phq9_separability.png` (band-probe bars) — **figures only**. Both
   producers still run and still write `decoding_settings_summary.csv` /
   `decoding_phq9_separability.csv`, which `checks/check_decoding_alignment.py`
   reads. The surviving decoding figure is `decoding_phq9_linearity.png`
-  (PNAS `decoder_SA.jpg`).
+  (this unseeded copy was an earlier draft's `decoder_SA.jpg`; NHB Fig. 2 is the seeded
+  `seeded/qwen/plots_sbert/decoding_phq9_linearity.png`).
 - `floor_vs_moved.png` — orphan; its producer was already binned in `612f12d`.
 - `variants_decoding/` — 4 ad-hoc colour variants of the diversity figure from a
   throwaway 2026-09-15 session; never had producing code.
 - `axes_comparison_fixed.png`, `phq9_within_cross_by_band.csv` — stale outputs of
-  older code, no writer anywhere. (`axes_comparison.png` KEPT: the PNAS repo's
-  `figure_scripts/` reach for it.)
+  older code, no writer anywhere. (`axes_comparison.png` KEPT: it is NHB Supplementary
+  Figs 8–9.)
 
 ## inputs/
 Local copies of the small generation inputs (see `inputs/NOTES.md`). Drivers

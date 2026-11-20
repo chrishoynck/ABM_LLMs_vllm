@@ -2012,7 +2012,7 @@ def output_cosine_matrix(df: pd.DataFrame, labels: list,
     `agg` is the reducer over the per-(agent, round) pairwise cosines in each
     cell, "mean" (default) or "median". The standalone prompt-reps heatmap CLI
     (`prompt_reps_main`) uses the median; the paired figure defaults to the mean
-    so it matches the mean-based convention of the other experiment.ipynb SA
+    so it matches the mean-based convention of the other SA
     figures. `labels` fixes the row/column order (and which prompts are included).
     """
     reducer = {"mean": np.mean, "median": np.median}[agg]
@@ -2245,6 +2245,84 @@ def prompt_reps_main(argv=None) -> None:
     print("       Off-diagonal well below its row/col diagonal => prompt shifts output beyond noise.")
 
 
+MINIMAL_PROMPTS_FILE = "data/prompts_post_minimal.json"
+# The minimal post-generation prompt scored by the teacher on the shared held-out set.
+MINIMAL_POSTGEN_SCORES = "data/prompt_optimization_h/qwen27_baseline/iter_0/test_scores_phq9.csv"
+
+
+def prompt_robustness_main(argv=None) -> None:
+    """CLI: prompt-robustness pair figure, optimized prompts vs the minimal one (CS thesis `SA_test_prompt`).
+
+    Panel (a) PHQ-9 assessment prompts, panel (b) post-generation prompts. Both baselines are
+    the true minimal prompts from `data/prompts_post_minimal.json`, each with its own
+    held-out score: for (a) the minimal prompt on the BERT test blocks, for (b) its teacher
+    score on the shared test set. (`load_minimal_score` averages the TextGrad runs' step-0
+    validation scores, which belong to the optimizer's starting prompt, not the minimal one.)
+    """
+    import json
+    ap = argparse.ArgumentParser(description=prompt_robustness_main.__doc__.splitlines()[0])
+    ap.add_argument("--model", default="Qwen3.5-27B")
+    ap.add_argument("--phq9-seeds", type=int, nargs="+", default=[23, 24, 25, 32, 33])
+    ap.add_argument("--post-seeds", type=int, nargs="+", default=[24, 25, 28, 29, 53])
+    ap.add_argument("--output-dir", default=None,
+                    help="default: data/test_post/optimized_phq9/<model>_sensitivity/")
+    args = ap.parse_args(argv)
+
+    with open(MINIMAL_PROMPTS_FILE) as f:
+        minimal = json.load(f)
+    minimal_phq9 = minimal["phq9"]["system_instruction"]
+    _, rest = minimal["tweet_gen"]["system_forced"].split("### RULES ###", 1)
+    minimal_post_gen = "### RULES ###" + rest.split("### CONSTRAINTS ###", 1)[0].rstrip()
+
+    prompts_phq9, test_phq9, seeds_phq9, labels_phq9 = _sort_by_score(
+        load_best_prompts(args.model, args.phq9_seeds, prompt_type="phq9"),
+        load_heldout_phq9_scores(args.model, args.phq9_seeds), args.phq9_seeds, ascending=True)
+    prompts_post, test_post, seeds_post, labels_post = _sort_by_score(
+        load_best_prompts(args.model, args.post_seeds, prompt_type="post_gen"),
+        load_test_scores(args.model, args.post_seeds, prompt_type="post_gen"), args.post_seeds,
+        ascending=False)
+
+    rob_phq9 = compute_prompt_robustness(
+        prompts_phq9, test_scores=test_phq9, baseline_prompt=minimal_phq9,
+        baseline_score=load_heldout_minimal_score(args.model), labels=labels_phq9)
+    rob_post = compute_prompt_robustness(
+        prompts_post, test_scores=test_post, baseline_prompt=minimal_post_gen,
+        baseline_score=_weighted_mae_from_phq9_csv(MINIMAL_POSTGEN_SCORES, metric_col="avg_score"),
+        labels=labels_post)
+    for name, rob in [("PHQ-9", rob_phq9), ("Post-gen", rob_post)]:
+        sim = np.array(rob["sim_matrix"])
+        print(f"{name}: n={len(rob['labels'])}, mean off-diagonal cosine "
+              f"{sim[~np.eye(len(sim), dtype=bool)].mean():.3f}")
+    plot_prompt_sensitivity_pair(rob_phq9, rob_post, model_name=args.model, output_dir=args.output_dir)
+
+
+def run_summaries_main(argv=None) -> None:
+    """CLI: per-seed summary of every optimization run (best step, val/train/test, instruction).
+
+    Three blocks: the PHQ-9 assessment-prompt runs (MAE), the post-generation-prompt runs
+    (teacher score) and the MentalBERT+MLP regressor runs. Training settings are in the
+    runs' own files (`meta.json`, the prompt optimizer's `run_args`), not repeated here.
+    """
+    ap = argparse.ArgumentParser(description=run_summaries_main.__doc__.splitlines()[0])
+    ap.add_argument("--model", default="Qwen3.5-27B")
+    ap.add_argument("--phq9-seeds", type=int, nargs="+", default=[23, 24, 25, 32, 33])
+    ap.add_argument("--post-seeds", type=int, nargs="+", default=[24, 25, 28, 29, 52, 53])
+    ap.add_argument("--bert-dir", default="data/assessors/bert/teacher/models")
+    args = ap.parse_args(argv)
+
+    print_prompt_summary(
+        summarize_prompt_runs("data/test_post/optimized_phq9", args.phq9_seeds, prompt_type="phq9",
+                              best_is="min", model_short=args.model),
+        "PHQ-9 prompt optimization (MAE, lower=better)")
+    print_prompt_summary(
+        summarize_prompt_runs("data/test_post/optimized_tweets", args.post_seeds, prompt_type="tweet",
+                              best_is="max", model_short=args.model),
+        "Post-generation prompt optimization (quality score 0-10, higher=better)")
+    bert = summarize_bert_runs(base_dir=args.bert_dir, model_short=args.model)
+    print("\n=== MentalBERT+MLP regressor runs ===")
+    print("(no runs found)" if bert.empty else bert.round(3).to_string(index=False))
+
+
 # =====================================================================
 # MAIN
 # =====================================================================
@@ -2446,5 +2524,9 @@ if __name__ == "__main__":
     import sys
     if "--prompt-reps" in sys.argv[1:]:
         prompt_reps_main([a for a in sys.argv[1:] if a != "--prompt-reps"])
+    elif "--prompt-robustness" in sys.argv[1:]:
+        prompt_robustness_main([a for a in sys.argv[1:] if a != "--prompt-robustness"])
+    elif "--run-summaries" in sys.argv[1:]:
+        run_summaries_main([a for a in sys.argv[1:] if a != "--run-summaries"])
     else:
         main()

@@ -2,17 +2,20 @@
 
 GABM depression simulation + PHQ-9 assessment pipeline. Grew across two theses
 (CS = SA + generative/assessment model performance; GABM = network simulation)
-and the paper `LLM_agent_Depression__PNAS_Nexus`. Doc index: the repo-root
+and two papers: the depression-severity paper (NHB version, `papers/nhb/`) and the
+published ICCS 2026 paper (`papers/iccs2026/`). Doc index: the repo-root
 `README.md`. Companions in this folder: `ROADMAP.md` (pipeline walk-through,
 stages tagged per manuscript), `SCRIPTS.md` (every driver script + SLURM job),
-`PAPER_MAP_PNAS.md` (paper figure/table provenance), `THESIS_MAP_CS.md` /
-`THESIS_MAP_GABM.md` (thesis chapter→code maps), `prompt_optimizer.md`
-(TextGrad deep-dive). Per-folder `NOTES.md` files hold
+`THESIS_MAP_CS.md` / `THESIS_MAP_GABM.md` (thesis chapter→code maps),
+`prompt_optimizer.md` (TextGrad deep-dive). The paper maps live with each paper:
+`papers/nhb/README.md`, `papers/iccs2026/README.md`. Per-folder `NOTES.md` files hold
 data details. All paths in this file are relative to the repo root.
 
 | Folder / file | Used by | Status |
 |---|---|---|
-| `README.md` + `docs/` | all | project documentation (this file + the six companion docs; `README.md` is the front door) |
+| `README.md` + `docs/` | all | project documentation (this file + the five companion docs; `README.md` is the front door) |
+| `papers/nhb/`, `papers/iccs2026/` | NHB / ICCS | one entry point per paper: figure map, the walk-through notebook `experiment_tails.ipynb` (jobs → results → figures), committed copies of the NHB figures, `make_table1.py`; the ICCS folder only documents its frozen runs |
+| `empirical/` | NHB | comparison with real users (SOCIAL study); data outside the repo, see `empirical/README.md` |
 | `src/` | all | live code (classes, utils, sensitivity, analyses) — module map in `src/README.md` |
 | `scripts/{simulation,sensitivity,assessment,plotting,data_generation}/` + `jobs/` | all | live drivers + versioned SLURM wrappers — see `SCRIPTS.md` for the full map |
 | `checks/` | CS + paper | small quality checks with their own jobs (surface cues, multi-model smoke run, CDS vs PHQ-9); see `checks/README.md` |
@@ -23,20 +26,24 @@ data details. All paths in this file are relative to the repo root.
 | `data/test_post/` | CS + paper | live: high-fidelity set, regressors, prompt-opt evals |
 | `data/test/Qwen/` | CS | live embeddings cache; rest of `data/test/` binned |
 | `data/sensitivity/` | CS + GABM + paper | live SA trees (axes, decoding, phq9, network Sobol) |
+| `data/sensitivity/seeded/{qwen,gemma4}/` | NHB | per-agent-seeded rerun of the PHQ-9 axis and the decoding grid; NHB Figs 2–3 and Supplementary Figs 6, 7 and 10 come from here, Supplementary Figs 8–9 from the unseeded tree above |
+| `data/test_post/teacher_grades/genrobust/` | NHB | the teacher grades the paper reports (300 personas, first 3 posts per block; `jobs/grade_genrobust{,_gemma}.job`) |
+| `data/empirical/<TAG>/figures/` | NHB | aggregate tables + figures of the real-user comparison (no per-user data); the paper uses `260923all` |
 | `data/prompt_optimization_h/` | CS | human-in-the-loop prompt opt; prompt-variant SA (`prompt_sa*`, `SA_prompt`) kept but **in no manuscript** |
 | `data/finetune/`, `data/confidential/`, `data/personas_*.csv` | all | live inputs |
 | `data/grok_posts/` | none | generator output, no manuscript consumer; the generator script was binned 2026-09 |
-| `data/methodology_paper/` | **different paper** | frozen — do not touch (incl. its own `prompts.json`) |
+| `data/methodology_paper/` | **ICCS 2026 paper (published)** | frozen — do not touch (incl. its own `prompts.json`); local only; see `papers/iccs2026/README.md` |
 | `plots/` | CS/GABM/paper | figure outputs (`cds_validation.png`, notebook PNGs, `lexical_entrainment/`) |
 | `logs/` | — | run logs only; nothing reads them back |
 | `bin/` | — | recoverable discard (cleanups 2026-08 and 2026-09); restore = `mv bin/X X`; see `bin/NOTES.md` |
-| `experiment.ipynb` | CS/paper | live entry point for several figures |
 
 ## Known quirks (flagged, deliberately not fixed here)
 - CS thesis broken includes (fix in the thesis repo, not here): `Chapters/Methods.tex:111`
   (`textgrad_diagram.png` vs on-disk `Textgrad_diagram.png`) and
   `Chapters/ExperimentsandResults.tex:36` (`test_post_opt.png` vs `Test_post_opt.png`).
-- PNAS manuscript: empty captions at `manuscript.tex:96,108`; 16 unused files in `Fig/`.
+- Paper figures are renamed in the manuscript (e.g. `decoding_phq9_linearity.png` → `decoding_sa.png`);
+  the mapping is `papers/nhb/figures.tsv`, and the seeded and unseeded SA trees write files with the
+  same names.
 - (fixed 2026-08) the SLURM jobs moved from `$HOME` to `jobs/` and now all use the
   standard `PYTHONPATH=src … utils.…` import form; `SCRIPTS.md` has the rename map.
 - Naming leaks: tweet-vs-post vocabulary (`optimized_tweets/` holds post prompts;
@@ -62,10 +69,10 @@ data details. All paths in this file are relative to the repo root.
 - Package `src/utils/analyses/lexical_entrainment/global/` is named after a reserved
   keyword — `import …global.…` is a SyntaxError; only reachable via `python -m`
   (as `scripts/plotting/run_lexical_entrainment.sh` does). Never import it from code.
-- `experiment.ipynb` imports the same modules under two names (`utils.*` via
-  `sys.path.append("src")` and `src.utils.*` via cwd) → two module objects, a
-  footgun with `%autoreload 2`; cell 27 also re-implements
-  `visualization.plot_semantic_entrainment` inline.
+- (2026-11-20) `experiment.ipynb` was moved to `bin/`; its figures and tables now come from
+  module CLIs (`visualization phq9-distribution|heldout-tables`, `phq9_bias fit-linear|debias-figure`,
+  `sa_analyze --prompt-robustness|--run-summaries`, `plot_optimization_trajectories`).
+  `bin/NOTES.md` maps every cell to its new home.
 - Exec bit missing on `scripts/assessment/run_finetune.sh`,
   `scripts/plotting/run_lexical_entrainment.sh`,
   `scripts/sensitivity/sa_prompt_baseline_run.sh` — invoke via `bash scripts/…`

@@ -3135,12 +3135,151 @@ def run_eval_comparison(argv=None):
     _print_eval_table(stats)
 
 
+def plot_phq9_distribution(out="plots/phq9_distribution.png"):
+    """HELIUS PHQ-9 sum-scores: (a) distribution, (b) log-log power-law fit of the tail.
+
+    The motivating figure for the heavy tail (CS thesis Methods, NHB Extended Data Fig. 1).
+    `powerlaw` picks the tail start (xmin); gamma is an unweighted OLS fit to the log-log
+    density points from xmin up, as in the papers. Needs the confidential HELIUS file.
+
+    Args:
+        out (str): figure path.
+
+    Returns:
+        float: the fitted exponent gamma.
+    """
+    import powerlaw
+    from .tools.load_personas import load_phq9
+
+    import warnings
+
+    blue, orange = "#1f77b4", "#d96907"
+    with warnings.catch_warnings():     # pyreadstat's chained-assignment noise inside read_spss
+        warnings.simplefilter("ignore")
+        load_phq9(personass_to_load=1)  # (re)writes phq9_filtered.csv, which sizes the population
+        n_total = len(pd.read_csv("data/confidential/phq9_filtered.csv"))
+        records = load_phq9(personass_to_load=n_total)
+    phq9 = np.array([r["phq9_sumscore"] for r in records], dtype=float)
+    print(f"n = {phq9.size}  |  min={phq9.min():.0f}  max={phq9.max():.0f}  "
+          f"mean={phq9.mean():.2f}  median={np.median(phq9):.0f}")
+
+    fit = powerlaw.Fit(phq9, discrete=True, verbose=False)   # ignores 0-scores in its xmin search
+    xmin = int(fit.power_law.xmin)
+    vals, counts = np.unique(phq9[phq9 >= xmin], return_counts=True)
+    pdf = counts / counts.sum()
+    slope, intercept = np.polyfit(np.log10(vals), np.log10(pdf), 1)
+    gamma = -slope
+    print(f"OLS power-law fit on PDF: gamma={gamma:.3f}  xmin={xmin}")
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(5.5, 3))
+    ax1.hist(phq9, bins=np.arange(phq9.min(), phq9.max() + 2) - 0.5,
+             weights=np.ones_like(phq9, dtype=float) / len(phq9),
+             color=blue, edgecolor="white")
+    ax1.set(xlabel="PHQ-9 sum-score")
+    ax1.set_xlim(0)
+    ax2.plot(vals, pdf, "o", color=blue, markersize=4, label="empirical")
+    xx = np.array([vals.min(), vals.max()], dtype=float)
+    ax2.plot(xx, 10 ** (intercept + slope * np.log10(xx)),
+             color=orange, linestyle="--", label="power-law fit")
+    ax2.set(xlabel="PHQ-9 sum-score", xscale="log", yscale="log")
+    ax2.legend(loc="lower left")
+    fig.supylabel("PDF")
+    ax1.text(0.5, -0.32, "(a) Distribution", transform=ax1.transAxes, ha="center", va="top")
+    ax2.text(0.5, -0.32, rf"(b) Power-law fit ($\gamma$ = {gamma:.2f})",
+             transform=ax2.transAxes, ha="center", va="top")
+    plt.tight_layout()
+    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+    plt.savefig(out, dpi=300, bbox_inches="tight")
+    plt.close(fig)
+    return gamma
+
+
+def run_phq9_distribution(argv=None):
+    """CLI entry: draw the HELIUS PHQ-9 distribution figure."""
+    p = argparse.ArgumentParser(description=plot_phq9_distribution.__doc__.splitlines()[0])
+    p.add_argument("--out", default="plots/phq9_distribution.png")
+    args = p.parse_args(argv)
+    plot_phq9_distribution(args.out)
+    print(f"-> {args.out}")
+
+
+def _heldout_overall(scores_csv, col):
+    """Sample-weighted mean of a per-PHQ-9-level column (`n_samples` weights)."""
+    df = pd.read_csv(scores_csv)
+    return float(np.average(df[col].to_numpy(float), weights=df["n_samples"].to_numpy(float)))
+
+
+def _heldout_abs_err_sd(raw_csv):
+    """SD (ddof=1) of |pred - true| over the blocks of one run."""
+    raw = pd.read_csv(raw_csv)
+    return float((raw["true_phq9"] - raw["pred_phq9"]).abs().std(ddof=1)), len(raw)
+
+
+def run_heldout_tables(argv=None):
+    """CLI entry: the CS-thesis estimator table (`tab:phq9-estimators`) on the teacher-set holdout.
+
+    Two blocks, printed as text and LaTeX. PHQ-9 assessment prompt on the 1,125 held-out
+    teacher blocks: TextGrad mean over seeds (± SD across seeds), the best TextGrad prompt
+    and the minimal prompt (± in-sample SD of |error|). MentalBERT+MLP on each seed's own
+    holdout: mean over seeds and the best seed. The minimal-prompt run sits under the seed-23
+    folder.
+    """
+    p = argparse.ArgumentParser(description=run_heldout_tables.__doc__.splitlines()[0])
+    p.add_argument("--prompt-dir", default="data/test_post/optimized_phq9")
+    p.add_argument("--prompt-seeds", type=int, nargs="+", default=[23, 24, 25, 32, 33])
+    p.add_argument("--eval-subdir", default="eval_on_test_blocks_seed35")
+    p.add_argument("--minimal-seed", type=int, default=23)
+    p.add_argument("--minimal-subdir", default="eval_on_test_blocks_seed35_minimal")
+    p.add_argument("--bert-dir", default="data/assessors/bert/teacher/models")
+    p.add_argument("--bert-seeds", type=int, nargs="+", default=[34, 35, 36, 37, 38])
+    p.add_argument("--model-short", default="Qwen3.5-27B")
+    args = p.parse_args(argv)
+
+    def run(d):
+        mae = _heldout_overall(os.path.join(d, "test_scores_phq9.csv"), "avg_mae")
+        bias = _heldout_overall(os.path.join(d, "test_scores_phq9.csv"), "avg_bias")
+        sd, n = _heldout_abs_err_sd(os.path.join(d, "test_raw_scores.csv"))
+        return {"mae": mae, "bias": bias, "sd": sd, "n": n}
+
+    def table(title, header, rows, note):
+        print(f"\n=== {title} ===")
+        for name, mae, sd, bias, basis in rows:
+            print(f"  {name:<36} {mae:.2f} ± {sd:.2f}   bias {bias:+.2f}   (SD {basis})")
+        lines = ["\\begin{tabular}{lcc}", "\\toprule", f"{header} & MAE & Bias \\\\", "\\midrule"]
+        lines += [f"{name} & ${mae:.2f} \\pm {sd:.2f}$ & ${bias:+.2f}$ \\\\" for name, mae, sd, bias, _ in rows]
+        lines += ["\\bottomrule", "\\end{tabular}", f"% {note}"]
+        print("\n".join(lines))
+
+    seed_dir = lambda root, s: os.path.join(root, f"{args.model_short}_seed{s}")
+    tg = {s: run(os.path.join(seed_dir(args.prompt_dir, s), args.eval_subdir)) for s in args.prompt_seeds}
+    best = min(tg, key=lambda s: tg[s]["mae"])
+    mn = run(os.path.join(seed_dir(args.prompt_dir, args.minimal_seed), args.minimal_subdir))
+    tg_mae = np.array([tg[s]["mae"] for s in args.prompt_seeds])
+    table(f"PHQ-9 assessment prompt, held-out {mn['n']}-block set", "Prompt", [
+        ("TextGrad (mean across seeds)", tg_mae.mean(), tg_mae.std(ddof=1),
+         np.mean([tg[s]["bias"] for s in args.prompt_seeds]), "across seeds"),
+        (f"TextGrad (best, seed {best})", tg[best]["mae"], tg[best]["sd"], tg[best]["bias"], "in-sample"),
+        ("Minimal", mn["mae"], mn["sd"], mn["bias"], "in-sample"),
+    ], f"MAE on {mn['n']} held-out MentalBERT blocks. SD: TextGrad(mean)=across seeds; others=in-sample |error|.")
+
+    bert = {s: run(seed_dir(args.bert_dir, s)) for s in args.bert_seeds}
+    best = min(bert, key=lambda s: bert[s]["mae"])
+    b_mae = np.array([bert[s]["mae"] for s in args.bert_seeds])
+    table("MentalBERT+MLP regressor, held-out blocks", "Model", [
+        ("MentalBERT+MLP (mean across seeds)", b_mae.mean(), b_mae.std(ddof=1),
+         np.mean([bert[s]["bias"] for s in args.bert_seeds]), "across seeds"),
+        (f"MentalBERT+MLP (best, seed {best})", bert[best]["mae"], bert[best]["sd"], bert[best]["bias"], "in-sample"),
+    ], "MentalBERT(frozen)+MLP on per-seed ~1.1k-block holdouts (seed35=1125). "
+       "SD: mean row=across seeds; best row=in-sample |error|.")
+
+
 if __name__ == "__main__":
     import sys
     import matplotlib
-    matplotlib.use("Agg")  # CLI only; never set a backend at import time (the notebook imports this module)
+    matplotlib.use("Agg")  # CLI only; never set a backend at import time (notebooks import this module)
     _CMDS = {"eval-comparison": run_eval_comparison, "multimodel": run_multimodel_summary,
-             "shift": run_shift_summary}
+             "shift": run_shift_summary, "phq9-distribution": run_phq9_distribution,
+             "heldout-tables": run_heldout_tables}
     if len(sys.argv) < 2 or sys.argv[1] not in _CMDS:
         sys.exit(f"usage: python -m utils.visualization {{{'|'.join(_CMDS)}}} [flags]  (--help per command)")
     _CMDS[sys.argv[1]](sys.argv[2:])
