@@ -21,6 +21,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
+from matplotlib.patches import Ellipse
 
 
 # 5-band PHQ-9 split (matches visualization._phq9_severity_color).
@@ -1223,9 +1224,29 @@ def load_corpus_runs(posts_csv: str) -> dict:
     return {("corpus", 1): {k: d[k] for k in ("embeddings", "agent_ids", "rounds", "phq9")}}
 
 
+def _draw_shaded_area(ax, Z, y_band, Zc, bands, band_col):
+    """Draw ellipses around the PHQ-9 centroids to indicate the spread of posts in each band."""
+    sd_size = 1
+    ellipses = []
+    for band, centroid in zip(bands, Zc):
+        right_band = Z[y_band == band]
+        cov = np.cov(right_band, rowvar=False)
+        eigvals, eigvecs = np.linalg.eigh(cov)
+        w, h = 2 * sd_size * np.sqrt(eigvals[::-1])  # Width and height of the ellipse
+        angle = np.degrees(np.arctan2(eigvecs[1, 1], eigvecs[0, 1]))
+        ax.add_patch(Ellipse(centroid, w, h, angle=angle, facecolor=band_col[band],
+                             alpha=0.12, edgecolor="none", zorder=2))
+        ax.add_patch(Ellipse(centroid, w, h, angle=angle, facecolor="none",
+                             edgecolor=band_col[band], linewidth=1, zorder=3))
+        half = sd_size * np.sqrt(np.diag(cov))            # extent along PC 1 / PC 2
+        ellipses += [centroid - half, centroid + half]
+    return np.min(ellipses, axis=0), np.max(ellipses, axis=0)
+
+
 def comparison_decoding_linearity(runs: dict, out_path: str,
                                   n_bootstrap: int = 1000, seed: int = 0,
-                                  map_runs: dict | None = None):
+                                  map_runs: dict | None = None,
+                                  shade_area: bool = False):
     """Three-panel decoding figure: embedding MAP (left, full height), PHQ-9
     severity LINEARITY (top right) and across-replicate DIVERSITY forest (bottom
     right). All read SBERT embeddings (cosine-appropriate).
@@ -1236,7 +1257,8 @@ def comparison_decoding_linearity(runs: dict, out_path: str,
         with `map_runs` (from `load_corpus_runs`) a full corpus instead, whose
         bands hold hundreds of personas each rather than the 6-24 of the decoding
         runs. The plane and centroids use every post; at most 2,000 random posts
-        are drawn as dots so the cloud stays readable.
+        are drawn as dots so the cloud stays readable. With `shade_area` a shaded
+        1-SD covariance ellipse per band, from every post, replaces the dots.
     (b) Linearity, for each setting, the cosine between adjacent PHQ-9 class
         centroids walked along the severity ladder (see `_phq9_band_linearity`).
         Grouped bars: one group per severity step, one bar per decoding setting
@@ -1278,12 +1300,16 @@ def comparison_decoding_linearity(runs: dict, out_path: str,
         Z, y_band, Zc, bands, expl = bmap
         print(f"[decoding-linearity] map setting={map_setting}, "
               f"{Z.shape[0]} posts, centroid-plane explained var={expl.round(3)}")
-        shown = np.zeros(len(Z), bool)
-        shown[np.random.default_rng(seed).permutation(len(Z))[:2000]] = True
-        for b in bands:
-            m = (y_band == b) & shown
-            ax_map.scatter(Z[m, 0], Z[m, 1], s=11, alpha=0.45, color=band_col[b],
-                           edgecolors="none", zorder=2)
+        if shade_area:
+            lo, hi = _draw_shaded_area(ax_map, Z, y_band, Zc, bands, band_col)
+        else:
+            shown = np.zeros(len(Z), bool)
+            shown[np.random.default_rng(seed).permutation(len(Z))[:2000]] = True
+            for b in bands:
+                m = (y_band == b) & shown
+                ax_map.scatter(Z[m, 0], Z[m, 1], s=11, alpha=0.45, color=band_col[b],
+                               edgecolors="none", zorder=2)
+            lo, hi = np.percentile(Z, [2, 98], axis=0)
         for b, c in zip(bands, Zc):
             ax_map.scatter(c[0], c[1], s=90, color=band_col[b], edgecolors="black",
                            linewidths=1.1, zorder=5)
@@ -1298,11 +1324,11 @@ def comparison_decoding_linearity(runs: dict, out_path: str,
         ax_map.set_xlabel("PC 1")
         ax_map.set_ylabel("PC 2")
         # datalim (not box) keeps the axes box the size gridspec gave it, so (a)'s
-        # caption stays on the same baseline as (c)'s. Limits zoom onto the central
-        # 96 % of posts per axis, so the centroids are not lost in a few outliers.
+        # caption stays on the same baseline as (c)'s. Limits (lo, hi) hold all ellipses,
+        # or for the dots the central 96 % of posts per axis, so the centroids are not
+        # lost in a few outliers.
         ax_map.set_aspect("equal", adjustable="datalim")
         ax_map.grid(linestyle=":", alpha=0.5)
-        lo, hi = np.percentile(Z, [2, 98], axis=0)
         pad = 0.05 * (hi - lo)
         ax_map.set_xlim(lo[0] - pad[0], hi[0] + pad[0])
         ax_map.set_ylim(lo[1] - pad[1], hi[1] + pad[1])
@@ -2343,6 +2369,10 @@ def main():
                         help="Posts CSV for panel (a) of decoding_phq9_linearity.png, e.g. "
                              "data/finetune/qwen/train_posts_qwen.csv (default: the decoding "
                              "baseline setting's own posts).")
+    parser.add_argument("--shade-area", action="store_true",
+                        help="Panel (a) of the decoding figure: a shaded 1-SD ellipse per PHQ-9 "
+                             "band instead of dots, written to decoding_phq9_linearity_shaded.png "
+                             "(needs --emb-name embeddings_sbert.npz).")
     args = parser.parse_args()
 
     # Keep SBERT (content) outputs from clobbering the MentalBERT outputs.
@@ -2451,10 +2481,13 @@ def main():
             # paired with the diversity table. Cosine-based, so SBERT only.
             if args.emb_name == "embeddings_sbert.npz":
                 print("\n=== Decoding settings (PHQ-9 severity linearity) ===")
+                # Own file name, so the dots version (the paper's Fig. 2) is not overwritten.
+                suffix = "_shaded" if args.shade_area else ""
                 lin_summary = comparison_decoding_linearity(
                     dec_runs,
-                    os.path.join(args.out_dir, "decoding_phq9_linearity.png"),
-                    map_runs=load_corpus_runs(args.map_posts) if args.map_posts else None)
+                    os.path.join(args.out_dir, f"decoding_phq9_linearity{suffix}.png"),
+                    map_runs=load_corpus_runs(args.map_posts) if args.map_posts else None,
+                    shade_area=args.shade_area)
                 if lin_summary is not None:
                     lin_summary.to_csv(
                         os.path.join(args.out_dir, "decoding_phq9_linearity.csv"),

@@ -12,6 +12,8 @@
 # taken from each generator's 3,000-block human-opt train corpus instead of the decoding
 # runs' own 60 personas. First run encodes the corpus with SBERT and caches
 # data/finetune/<tag>/train_posts_<tag>_sbert.npz.
+# Extra arguments go to sa_analyze: `sbatch jobs/decoding_map_corpus.job --shade-area` draws
+# 1-SD ellipses instead of dots, to decoding_phq9_linearity_shaded.png.
 
 module purge
 cd ~/thesis/ABM_based_LLMS/
@@ -23,5 +25,5 @@ export PYTHONPATH=src
 
 for TAG in qwen gemma4; do
     srun python -m utils.sensitivity.sa_analyze --root data/sensitivity/seeded/${TAG} \
-        --emb-name embeddings_sbert.npz --map-posts data/finetune/${TAG}/train_posts_${TAG}.csv
+        --emb-name embeddings_sbert.npz --map-posts data/finetune/${TAG}/train_posts_${TAG}.csv "$@"
 done
