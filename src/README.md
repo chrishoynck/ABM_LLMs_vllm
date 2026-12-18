@@ -27,18 +27,18 @@ Every module, class and function has one docstring, Google style:
 
 ## The three big utils/ modules
 
-- [utils/visualization.py](utils/visualization.py) (~2.3k lines): the plotting
+- [utils/plotting/visualization.py](utils/plotting/visualization.py) (~2.3k lines): the plotting
   hub. Network drawing (`print_network_phq9`, `print_subnetworks_phq9`), CDS and
   entrainment plots, PHQ-9 structure (assortativity, neighbour correlation),
   prompt-optimizer figures, and the CLI
-  `python -m utils.visualization {eval-comparison|multimodel}` that writes the
+  `python -m utils.plotting.visualization {eval-comparison|multimodel}` that writes the
   CS-thesis comparison tables and the generator x estimator tables (NHB
   Supplementary Tables 8-9). Its old
   network-evolution plots are superseded by `network_evolution.py`.
 - [utils/network_evolution.py](utils/network_evolution.py): network-evolution
   figures for saved runs (CDS evolution, critical-slowing-down heatmaps, phase
   grids). Recomputes CDS from the raw text with `tools/cds.py`. Reached through
-  `tools/plot_network_evolution.py` (`scripts/plotting/run_plot_evolution.sh`).
+  `plotting/plot_network_evolution.py` (`scripts/plotting/run_plot_evolution.sh`).
 - [utils/prompt_optimizer.py](utils/prompt_optimizer.py) (~3.4k lines): the
   TextGrad student-teacher prompt optimizer for post generation and PHQ-9
   assessment, plus the MentalBERT+MLP regressor training and eval. Deep dive:
@@ -59,10 +59,11 @@ it lazily to avoid an import cycle).
   everywhere), network (de)serialisation `reading_in.py`, the category-aware CDS
   detector `cds.py` (used by `network_evolution` and
   `checks/check_cds_tracks_phq9.py`), the bias table `phq9_bias.py`, the
-  regressor test-set replayer `build_bert_testset.py`, and the hand-run plot
+  regressor test-set replayer `build_bert_testset.py` and `velocity_table.py`.
+- **plotting/**: `visualization.py` (the hub above) and the hand-run plot
   scripts `plot_assessment_diagnostics.py`, `plot_confusion_row.py` (the one-row
   confusion figures: SI Fig S8 and the human-opt row), `plot_phq9_mobility.py`,
-  `velocity_table.py`, `plot_network_evolution.py` and
+  `plot_network_evolution.py` and
   `plot_optimization_trajectories.py` (train/val curves of the regressor MAE, of
   the post-prompt optimization, TextGrad vs human, and of the TextGrad PHQ-9
   prompt on the human-optimized corpus; plus the CS-thesis across-seeds curves and
@@ -100,20 +101,20 @@ No `.sh`/`.job` wrapper; run from the repo root with the venv python.
 
 | Module | Run | Output |
 |---|---|---|
-| `utils.tools.plot_assessment_diagnostics` | `PYTHONPATH=src ./.venv_vllm/bin/python -m utils.tools.plot_assessment_diagnostics all` (first encode ~15 min CPU, cached) | `data/test_post/method_comparison/confusion_depression_classes.{png,csv}` + `sbert_cosine_conditioning_seed35.csv` (the cosine matrix; its standalone heatmap was retired 2026-09-22, panel (c) of the confusion figure draws it) |
-| `utils.tools.plot_confusion_row` | `PYTHONPATH=src ./.venv_vllm/bin/python -m utils.tools.plot_confusion_row humanopt`; `… plot_confusion_row s8 <out.png>` draws an earlier paper draft's confusion-vs-cosine figure, not used in the NHB paper (needs `sbert_cosine_conditioning_seed35.csv` from the row above) | `data/test_post/method_comparison/multimodel/confusion_row_humanopt_{qwen,gemma}.png` (confusion matrices only) |
-| `utils.tools.plot_phq9_mobility` | `PYTHONPATH=src ./.venv_vllm/bin/python -m utils.tools.plot_phq9_mobility` | `data/networks_post/basis/plots/phq9_mobility_*.png`, `mobility_phq9.csv` |
+| `utils.plotting.plot_assessment_diagnostics` | `PYTHONPATH=src ./.venv_vllm/bin/python -m utils.plotting.plot_assessment_diagnostics all` (first encode ~15 min CPU, cached) | `data/test_post/method_comparison/confusion_depression_classes.{png,csv}` + `sbert_cosine_conditioning_seed35.csv` (the cosine matrix; its standalone heatmap was retired 2026-09-22, panel (c) of the confusion figure draws it) |
+| `utils.plotting.plot_confusion_row` | `PYTHONPATH=src ./.venv_vllm/bin/python -m utils.plotting.plot_confusion_row humanopt`; `… plot_confusion_row s8 <out.png>` draws an earlier paper draft's confusion-vs-cosine figure, not used in the NHB paper (needs `sbert_cosine_conditioning_seed35.csv` from the row above) | `data/test_post/method_comparison/multimodel/confusion_row_humanopt_{qwen,gemma}.png` (confusion matrices only) |
+| `utils.plotting.plot_phq9_mobility` | `PYTHONPATH=src ./.venv_vllm/bin/python -m utils.plotting.plot_phq9_mobility` | `data/networks_post/basis/plots/phq9_mobility_*.png`, `mobility_phq9.csv` |
 | `utils.tools.velocity_table` | `PYTHONPATH=src ./.venv_vllm/bin/python src/utils/tools/velocity_table.py` | console table + `plots/velocity_table.tex` |
 | `utils.sensitivity.plot_network_targets` | `PYTHONPATH=src ./.venv_vllm/bin/python -m utils.sensitivity.plot_network_targets` | `data/sensitivity/network_target_ranges.png` |
 | `utils.sensitivity.plot_network_targets_sdc` | same, `…plot_network_targets_sdc` | `data/sensitivity/network_target_ranges_sdc.png` |
 | `utils.sensitivity.plot_phq9_conditioning_panels` | `PYTHONPATH=src ./.venv_vllm/bin/python -m utils.sensitivity.plot_phq9_conditioning_panels` (needs the seeded `sa_analyze` matrices) | `data/sensitivity/seeded/plots_sbert/phq9_conditioning_panels.png` |
-| `utils.tools.plot_optimization_trajectories` | `PYTHONPATH=src ./.venv_vllm/bin/python -m utils.tools.plot_optimization_trajectories` (writes all figures) | `data/assessors/bert/plots/train_val_bert_{qwen,gemma}.png` + `data/test_post/optimized_tweets/train_val_post_opt.png` + `data/test_post/optimized_phq9_human/train_val_phq9_opt.png` (NHB SI); CS thesis: `data/assessors/bert/teacher/plots/` and `data/test_post/optimized_phq9/` `Qwen3.5-27B_mean_sd_mae_across_seeds.png`, `plots/textgrad_human_vs_minimal_score_per_phq9.png` + the post-prompt table (stdout), `data/test_post/optimized_phq9/Qwen3.5-27B_minimal_vs_textgrad_per_phq9.png` |
+| `utils.plotting.plot_optimization_trajectories` | `PYTHONPATH=src ./.venv_vllm/bin/python -m utils.plotting.plot_optimization_trajectories` (writes all figures) | `data/assessors/bert/plots/train_val_bert_{qwen,gemma}.png` + `data/test_post/optimized_tweets/train_val_post_opt.png` + `data/test_post/optimized_phq9_human/train_val_phq9_opt.png` (NHB SI); CS thesis: `data/assessors/bert/teacher/plots/` and `data/test_post/optimized_phq9/` `Qwen3.5-27B_mean_sd_mae_across_seeds.png`, `plots/textgrad_human_vs_minimal_score_per_phq9.png` + the post-prompt table (stdout), `data/test_post/optimized_phq9/Qwen3.5-27B_minimal_vs_textgrad_per_phq9.png` |
 | `utils.sensitivity.sa_phq9` | `PYTHONPATH=src ./.venv_vllm/bin/python -m utils.sensitivity.sa_phq9` (needs the `sa_embed` embeddings) | `data/sensitivity/plots_phq9/` |
 | `utils.analyses.lexical_entrainment.local.cds_entrainment` | `PYTHONPATH=src ./.venv_vllm/bin/python -m utils.analyses.lexical_entrainment.local.cds_entrainment` | `plots/lexical_entrainment/local/entrainment_*.{csv,png}` |
 | `utils.create_data.build_personas` | `PYTHONPATH=src ./.venv_vllm/bin/python -m utils.create_data.build_personas eval --out data/personas_eval_1000_phq9.csv` (built ONCE; no-op if it exists). `finetune` and `test-extra` are called by `scripts/assessment/run_finetune.sh` | `data/personas_eval_1000_phq9.csv` |
-| `utils.visualization multimodel` | `PYTHONPATH=src ./.venv_vllm/bin/python -m utils.visualization multimodel` (CPU; also the last step of `run_llm_assessor_on_heldout.sh`) | `data/test_post/method_comparison/multimodel/` |
-| `utils.visualization phq9-distribution` | `PYTHONPATH=src ./.venv_vllm/bin/python -m utils.visualization phq9-distribution` (needs `data/confidential/`) | `plots/phq9_distribution.png` (HELIUS power law; NHB Ext. Data Fig. 1, CS Methods) |
-| `utils.visualization heldout-tables` | `PYTHONPATH=src ./.venv_vllm/bin/python -m utils.visualization heldout-tables` | stdout + LaTeX: CS thesis `tab:phq9-estimators` |
+| `utils.plotting.visualization multimodel` | `PYTHONPATH=src ./.venv_vllm/bin/python -m utils.plotting.visualization multimodel` (CPU; also the last step of `run_llm_assessor_on_heldout.sh`) | `data/test_post/method_comparison/multimodel/` |
+| `utils.plotting.visualization phq9-distribution` | `PYTHONPATH=src ./.venv_vllm/bin/python -m utils.plotting.visualization phq9-distribution` (needs `data/confidential/`) | `plots/phq9_distribution.png` (HELIUS power law; NHB Ext. Data Fig. 1, CS Methods) |
+| `utils.plotting.visualization heldout-tables` | `PYTHONPATH=src ./.venv_vllm/bin/python -m utils.plotting.visualization heldout-tables` | stdout + LaTeX: CS thesis `tab:phq9-estimators` |
 | `utils.tools.phq9_bias fit-linear` | `PYTHONPATH=src ./.venv_vllm/bin/python -m utils.tools.phq9_bias fit-linear` | `phq9_bias_table_{fullfit,interiorfit}.csv` next to the deployed regressor (the simulations load `fullfit`) + `data/assessors/bert/qwen27_optimized/plots/Qwen3.5-27B_biasfit_and_forward.png` (GABM `bias_correction`) |
 | `utils.tools.phq9_bias debias-figure` | `PYTHONPATH=src ./.venv_vllm/bin/python -m utils.tools.phq9_bias debias-figure` | `plots/phq9_debias_init_vs_end.png` (GABM `bias_correction_res`) |
 | `utils.sensitivity.sa_analyze --prompt-robustness` | `PYTHONPATH=src ./.venv_vllm/bin/python -m utils.sensitivity.sa_analyze --prompt-robustness` (loads S-BERT) | `data/test_post/optimized_phq9/Qwen3.5-27B_sensitivity/prompt_sensitivity_pair.png` (CS `SA_test_prompt`) |

@@ -6,7 +6,7 @@ recomputed from the raw post text with the category-aware detector in
 `utils.tools.cds`, because the stored distortion flags are all False; and
 PHQ-9 series are subsampled at the assessment cadence (`check_point`), because
 the stored per-round values only change every `check_point` rounds.
-Entry point: `visualize_run`; CLI wrapper: `utils.tools.plot_network_evolution`.
+Entry point: `visualize_run`; CLI wrapper: `utils.plotting.plot_network_evolution`.
 """
 
 import os
@@ -1094,7 +1094,7 @@ def visualize_run(network, path, filename, *, phq9_interval=None, csd_window=8,
     # visualization.py (seaborn etc.).
     if snapshots and not _skip_existing(path, filename, "network_snapshot_phq9",
                                         overwrite, save):
-        from .visualization import print_subnetworks_phq9
+        from .plotting.visualization import print_subnetworks_phq9
         if save and path is not None:
             os.makedirs(str(path), exist_ok=True)
         print_subnetworks_phq9(network, path=path, filename=filename,

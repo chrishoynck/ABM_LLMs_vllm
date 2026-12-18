@@ -16,7 +16,7 @@ to the repo root. Exact chapter/figure → code tables: [THESIS_MAP_CS.md](THESI
 generation harness, `generate_test_data.py` produces the labelled post blocks
 (~12,000 blocks / ~120,000 posts, `data/test_post/`). Personas from PersonaHub via
 `tools/load_personas.py`; PHQ-9 targets grounded in the heavy-tailed HELIUS
-distribution (power-law fit γ=2.36, `python -m utils.visualization phq9-distribution` →
+distribution (power-law fit γ=2.36, `python -m utils.plotting.visualization phq9-distribution` →
 `plots/phq9_distribution.png`).
 Driver: `scripts/data_generation/create_data_menu.sh`.
 Other student generators (NHB multi-model arm, 2026-09): `--model gemma4-31b`
@@ -48,8 +48,8 @@ supervised MentalBERT+MLP regressor — `train_BERT_model` in
 `src/utils/eval_bert_on_csv.py`. Shared test set via `tools/build_bert_testset.py`
 + `scripts/assessment/run_phq9_on_bert_testset.sh`; distribution shift (base →
 human-optimized dataset) via `run_minimal_shift.sh`; the estimator-comparison
-figures/tables of the CS thesis via `run_eval_comparison.sh` → `utils.visualization`
-(the NHB paper uses the generator × prompt version instead: `utils.visualization
+figures/tables of the CS thesis via `run_eval_comparison.sh` → `utils.plotting.visualization`
+(the NHB paper uses the generator × prompt version instead: `utils.plotting.visualization
 multimodel` and `papers/nhb/make_table1.py`). The regressor also runs *inside* the GABM simulation,
 with the per-level bias correction from `tools/phq9_bias.py`
 (`jobs/run_bias_calibration.job`) [GABM].
@@ -89,12 +89,12 @@ Drivers: `scripts/simulation/run_simulation_{sda,sdc}.sh` +
 ## 7. Simulation analysis & metrics — [GABM]
 
 Per saved run: trajectories/phase plots (`utils/network_evolution.py` via
-`tools/plot_network_evolution.py`, `scripts/plotting/run_plot_evolution.sh`, and
+`plotting/plot_network_evolution.py`, `scripts/plotting/run_plot_evolution.sh`, and
 its phase plot `phase_dw_phq9_assort_<net>.png`); lexical entrainment — global
 MentalBERT drift (`analyses/lexical_entrainment/global/`,
 `jobs/run_lexical_entrainment.job`) and local CDS entrainment vs a random
 baseline (`local/cds_entrainment.py`); mobility (per-agent PHQ-9 RMSSD,
-`tools/plot_phq9_mobility.py`); velocity of contagion (`tools/velocity_table.py`
+`plotting/plot_phq9_mobility.py`); velocity of contagion (`tools/velocity_table.py`
 → `plots/velocity_table.tex`).
 
 ## 8. Empirical validation & figures — [CS] [NHB]
@@ -103,9 +103,9 @@ baseline (`local/cds_entrainment.py`); mobility (per-agent PHQ-9 RMSSD,
 cognitive-distortion n-gram lexicon, per category (the severity trend and the
 per-category divergences; `--arm human minimal`) → `plots/cds_validation{,_minimal}.png`
 (NHB Supplementary Fig. 11 and Fig. 4).
-Appendix-level diagnostics: `tools/plot_assessment_diagnostics.py` (assessment error vs embedding-space
-overlap). The HELIUS power-law figure: `python -m utils.visualization phq9-distribution`;
-the train/val curves: `python -m utils.tools.plot_optimization_trajectories`.
+Appendix-level diagnostics: `plotting/plot_assessment_diagnostics.py` (assessment error vs embedding-space
+overlap). The HELIUS power-law figure: `python -m utils.plotting.visualization phq9-distribution`;
+the train/val curves: `python -m utils.plotting.plot_optimization_trajectories`.
 
 ## 9. Comparison with real users — [NHB]
 

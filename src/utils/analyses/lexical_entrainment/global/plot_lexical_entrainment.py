@@ -23,7 +23,7 @@ sys.path.insert(0, os.path.abspath(
     os.path.join(os.path.dirname(__file__), "..", "..", "..", "..")))
 
 import utils.metrics as metrics
-import utils.visualization as vis
+import utils.plotting.visualization as vis
 import utils.tools.reading_in as ri
 from classes.network import _Network
 

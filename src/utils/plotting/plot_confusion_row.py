@@ -30,7 +30,7 @@ import numpy as np
 import pandas as pd
 import seaborn as sns
 
-from utils.tools.plot_assessment_diagnostics import (
+from utils.plotting.plot_assessment_diagnostics import (
     BAND_LABELS, DISPLAY_LABELS, MATRIX_PATH, OUT_DIR, REPO, to_band)
 
 # s8: seed-35 teacher test set.

@@ -17,9 +17,9 @@ MINIMAL_PROMPTS_JSON="data/prompts_post_minimal.json"
 SHIFTED_POSTS="data/finetune/qwen/test_posts_qwen.csv"     # 300-block human-opt set (== BERT eval_baseline blocks)
 
 OPT_DIR="data/test_post/optimized_phq9"
-SYNTH_SUBDIR="minimal_synth"        # must match _EVAL_MINIMAL_SYNTH_SUBDIR in utils/visualization.py
-HUMAN_SUBDIR="minimal_human300"     # must match _EVAL_MINIMAL_HUMAN_SUBDIR in utils/visualization.py
-OPT_HUMAN_SUBDIR="eval_on_human300" # must match --prompt-eval-subdir default in utils/visualization.py
+SYNTH_SUBDIR="minimal_synth"        # must match _EVAL_MINIMAL_SYNTH_SUBDIR in utils/plotting/visualization.py
+HUMAN_SUBDIR="minimal_human300"     # must match _EVAL_MINIMAL_HUMAN_SUBDIR in utils/plotting/visualization.py
+OPT_HUMAN_SUBDIR="eval_on_human300" # must match --prompt-eval-subdir default in utils/plotting/visualization.py
 
 # --- tee all output to a timestamped log ------------------------------------
 export PYTHONUNBUFFERED=1
@@ -72,7 +72,7 @@ PYTHONPATH=src "${PYTHON}" -m utils.prompt_optimizer --mode phq9-rerun-test \
 # (CPU-only, just reads the per-sample CSVs. Mirrors run_eval_comparison.sh
 #  defaults but uses ${PYTHON} so it works without activating the venv.)
 echo "[3] reprinting comparison table"
-PYTHONPATH=src "${PYTHON}" -m utils.visualization eval-comparison \
+PYTHONPATH=src "${PYTHON}" -m utils.plotting.visualization eval-comparison \
     --prompt-dir "${OPT_DIR}" \
     --prompt-seeds ${PROMPT_SEEDS}
 

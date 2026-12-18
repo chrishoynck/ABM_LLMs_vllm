@@ -9,8 +9,8 @@ import re
 import matplotlib.pyplot as plt
 import networkx as nx
 import numpy as np
-from . import metrics
-from . import assessors
+from .. import metrics
+from .. import assessors
 import pandas as pd
 
 def print_network_phq9(network, path="", filename="default.png", save=False, show_fig=False):
@@ -2100,7 +2100,7 @@ def plot_multimodel_linearity_bias(out_path: str, n_bootstrap: int = 1000, seed:
     Returns:
         str | None: `out_path`, or None if no generator had data.
     """
-    from .sensitivity.sa_analyze import phq9_adjacent_band_ladder
+    from ..sensitivity.sa_analyze import phq9_adjacent_band_ladder
     from matplotlib.lines import Line2D
     out_dir = os.path.dirname(os.path.abspath(out_path)) or "."
     os.makedirs(out_dir, exist_ok=True)
@@ -2397,7 +2397,7 @@ def plot_model_linearity_bias(label: str, out_path: str, exclude_prompt_iter_per
     Returns:
         str | None: `out_path`, or None if this generator has no test posts / evals.
     """
-    from .sensitivity.sa_analyze import phq9_adjacent_band_ladder
+    from ..sensitivity.sa_analyze import phq9_adjacent_band_ladder
     from matplotlib.lines import Line2D
     # Seeded by default: the unseeded SA reps share a vLLM seed, so their round-0 posts
     # duplicate across reps and the error bars are understated.
@@ -3149,7 +3149,7 @@ def plot_phq9_distribution(out="plots/phq9_distribution.png"):
         float: the fitted exponent gamma.
     """
     import powerlaw
-    from .tools.load_personas import load_phq9
+    from ..tools.load_personas import load_phq9
 
     import warnings
 
@@ -3281,5 +3281,5 @@ if __name__ == "__main__":
              "shift": run_shift_summary, "phq9-distribution": run_phq9_distribution,
              "heldout-tables": run_heldout_tables}
     if len(sys.argv) < 2 or sys.argv[1] not in _CMDS:
-        sys.exit(f"usage: python -m utils.visualization {{{'|'.join(_CMDS)}}} [flags]  (--help per command)")
+        sys.exit(f"usage: python -m utils.plotting.visualization {{{'|'.join(_CMDS)}}} [flags]  (--help per command)")
     _CMDS[sys.argv[1]](sys.argv[2:])

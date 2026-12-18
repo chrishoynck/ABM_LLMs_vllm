@@ -53,4 +53,4 @@ grade "${OUT}/qwen_textgrad300_first3.csv"   "${OUT}/grades_qwen_textgrad300_fir
 grade "${OUT}/gemma4_textgrad300_first3.csv" "${OUT}/grades_gemma4_textgrad300_first3.csv"
 
 # Rebuild the figures (CPU; missing inputs are skipped).
-srun "${QPY}" -m utils.visualization multimodel
+srun "${QPY}" -m utils.plotting.visualization multimodel

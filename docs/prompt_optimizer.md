@@ -187,7 +187,7 @@ on validation and so end at it), versus 7.23 / −6.59 for the base-set prompts 
 sbatch jobs/run_prompt_optimizer_phq9_human.job
 ```
 
-`python -m utils.visualization multimodel` picks the runs up as the
+`python -m utils.plotting.visualization multimodel` picks the runs up as the
 "LLM prompt (TextGrad, human corpus)" row for Qwen; to add the other generators,
 score the new prompts on their 300-block sets with
 `--mode phq9-rerun-test --out-root data/test_post/optimized_phq9_human --posts-file ... --result-subdir eval_on_<tag>300`.

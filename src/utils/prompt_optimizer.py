@@ -39,7 +39,7 @@ import torch.optim as optim
 from .metrics import *
 from . import assessors
 from .tools.format_config import FC
-from .visualization import (
+from .plotting.visualization import (
     plot_optimizer_trajectory,
     plot_test_scores_by_phq9,
     plot_test_mae_and_bias_by_phq9,

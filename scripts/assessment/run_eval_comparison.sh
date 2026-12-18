@@ -22,7 +22,7 @@ BERT_SEEDS="34 35 36 37 38"
 PROMPT_SEEDS="23 24 25 32 33"
 
 export PYTHONUNBUFFERED=1
-PYTHONPATH=src python -m utils.visualization eval-comparison \
+PYTHONPATH=src python -m utils.plotting.visualization eval-comparison \
     --bert-arm "${BERT_ARM}" \
     --bert-ft-arm "${BERT_FT_ARM}" \
     --corpus "${CORPUS}" \

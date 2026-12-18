@@ -25,7 +25,7 @@ from utils.tools.cds import compile_category_patterns, load_ngrams_by_category
 # (tag, label, colour, posts file) per prompt arm. "human" is the iter_10 prompt,
 # "minimal" the iter_0 prompt, both over the same 3,000 (persona, PHQ-9) blocks
 # and neighbour draws, so all four corpora are paired; colours follow the
-# multi-model figures in `utils.visualization.MULTIMODEL_GENERATORS`. The first
+# multi-model figures in `utils.plotting.visualization.MULTIMODEL_GENERATORS`. The first
 # entry is the primary one (heatmap colour, row order); the second goes in
 # brackets.
 ARMS = {

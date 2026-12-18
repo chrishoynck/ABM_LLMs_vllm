@@ -12,7 +12,7 @@ from vllm import SamplingParams
 import os
 import time
 from scipy.optimize import bisect
-import utils.visualization as vis
+import utils.plotting.visualization as vis
 
 class _Network:
     """Base class for the agent networks: holds the agents, the edges and the round loop.

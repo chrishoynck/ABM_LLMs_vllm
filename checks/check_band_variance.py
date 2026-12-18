@@ -35,7 +35,7 @@ import numpy as np
 import pandas as pd
 
 from utils.metrics import generate_sbert_model
-from utils.visualization import _MM_BANDS
+from utils.plotting.visualization import _MM_BANDS
 
 ARMS = [  # label, posts CSV
     ("Qwen  human-opt", "data/finetune/qwen/test_posts_qwen.csv"),

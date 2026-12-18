@@ -33,4 +33,4 @@ run qwen27_minimal   Qwen/Qwen3.5-27B      qwen27_optimized data/finetune/qwen/t
 run gemma4_minimal   google/gemma-4-31B-it gemma4_optimized data/finetune/gemma4/test_posts_gemma4.csv
 run qwen27_minimal   Qwen/Qwen3.5-27B      gemma4_minimal   data/finetune/gemma4_minimal/test_posts_gemma4_minimal.csv
 
-python -m utils.visualization shift
+python -m utils.plotting.visualization shift

@@ -3,7 +3,7 @@
 # phase 1 writes the per-seed figures (CDS evolution, critical-slowing-down grid,
 # PHQ-9 network sequence) into each run's plots/, phase 2 the per-combination grids.
 # Figures already on disk are skipped; OVERWRITE=1 redraws everything. Scope is set
-# by ROUNDS / GRID_ROOT / EXCLUDE below. Driver: src/utils/tools/plot_network_evolution.py.
+# by ROUNDS / GRID_ROOT / EXCLUDE below. Driver: src/utils/plotting/plot_network_evolution.py.
 #   bash scripts/plotting/run_plot_evolution.sh
 
 set -euo pipefail
@@ -52,7 +52,7 @@ echo "========================================================"
 # undirected is read from each saved net.json, so both sub-trees are covered.
 echo
 echo "### Phase 1: per-seed figures"
-PYTHONPATH=src "$PY" -m utils.tools.plot_network_evolution \
+PYTHONPATH=src "$PY" -m utils.plotting.plot_network_evolution \
     --scan        "$GRID_ROOT" \
     --scan_rounds "$ROUNDS" \
     --check_point "$CHECK_POINT" \
@@ -63,7 +63,7 @@ PYTHONPATH=src "$PY" -m utils.tools.plot_network_evolution \
 # ── Phase 2: per-combination grids (all rounds=$ROUNDS combos under GRID_ROOT) ─
 echo
 echo "### Phase 2: per-combination grids"
-PYTHONPATH=src "$PY" -m utils.tools.plot_network_evolution \
+PYTHONPATH=src "$PY" -m utils.plotting.plot_network_evolution \
     --grid \
     --scan        "$GRID_ROOT" \
     --grid_rounds "$ROUNDS" \
@@ -79,7 +79,7 @@ PYTHONPATH=src "$PY" -m utils.tools.plot_network_evolution \
 # universe (rounds=$ROUNDS, EXCLUDE applied) as the other phases.
 echo
 echo "### Phase 3: phase portraits per network type"
-PYTHONPATH=src "$PY" -m utils.tools.plot_network_evolution \
+PYTHONPATH=src "$PY" -m utils.plotting.plot_network_evolution \
     --phase \
     --scan        "$GRID_ROOT" \
     --grid_rounds "$ROUNDS" \

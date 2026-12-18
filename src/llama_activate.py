@@ -14,7 +14,7 @@ import utils.metrics as metrics
 from utils.tools.path_manager import PathManager
 from classes.network import RandomNetwork, SocialDistanceAttachment
 import utils.tools.load_personas as lp
-import utils.visualization as vis
+import utils.plotting.visualization as vis
 import utils.tools.reading_in as ri
 import warnings
 
